@@ -12,7 +12,13 @@ export default defineConfig({
       includeAssets: ["favicon.svg"],
       manifest: false, // Tells Vite to look directly at our root manifest.json file
       workbox: {
-        navigateFallbackDenylist: [/[?&]beta(?:=|&|$)/]
+        navigateFallbackDenylist: [/[?].+/],
+        runtimeCaching: [
+          {
+            urlPattern: /[?].+/,
+            handler: "NetworkOnly"
+          }
+        ]
       }
     })
   ],

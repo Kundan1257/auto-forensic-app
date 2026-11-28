@@ -24,8 +24,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
-  // Beta links must reach the app with their query intact, never a cached shell.
-  if (event.request.mode === "navigate" && url.searchParams.has("beta")) {
+  // Query-string navigations must always load a fresh app shell.
+  if (event.request.mode === "navigate" && url.search) {
     event.respondWith(fetch(event.request, { cache: "no-store" }));
     return;
   }

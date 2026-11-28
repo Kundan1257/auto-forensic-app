@@ -5,6 +5,8 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
+import diagnoseHandler from "./api/diagnose.js";
+import unlockHandler from "./api/unlock.js";
 
 dotenv.config();
 
@@ -26,6 +28,9 @@ if (!GEMINI_API_KEY) {
 }
 
 export const aiClient = new GoogleGenAI({ apiKey: GEMINI_API_KEY || "" });
+
+app.post("/api/unlock", (req: express.Request, res: express.Response): any => unlockHandler(req, res));
+app.post("/api/diagnose", (req: express.Request, res: express.Response): any => diagnoseHandler(req, res));
 
 app.post("/api/payments/razorpay/verify", (req: express.Request, res: express.Response): any => {
   if (!RAZORPAY_KEY_SECRET) {
@@ -157,7 +162,7 @@ app.post("/api/evaluate", async (req: express.Request, res: express.Response): P
         // 📡 MASTER RE-INITIALIZED API DATA BRIDGE CONTRACT
     // Enforces a strict schema model layout so Gemini responds with raw JSON object parameters
     const aiResponse = await aiClient.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash",
       contents: payloadParts,
       config: {
         responseMimeType: "application/json"

@@ -47,6 +47,7 @@ import { GLOBAL_LANGUAGES, MARKET_REGIONS, TriagePresets } from "./presetData";
 import { useAutoLocation } from "./useAutoLocation";
 import { useTrialGate } from "./useTrialGate";
 
+const SUSPEND_PAYWALL = false;
 
 export default function App() {
   // 📱 SMART MOBILE HANDSHAKE TRACK FOR DRIVERS
@@ -150,6 +151,13 @@ export default function App() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!isCameraActive || !videoRef.current || !streamRef.current) return;
+    videoRef.current.srcObject = streamRef.current;
+    videoRef.current.play().catch(() => {});
+  }, [isCameraActive]);
+
   // 🔊 MICROPHONE RECORDING AUDIO ENGINE
   const handleMicAction = async () => {
     if (isRecording) {
@@ -220,7 +228,7 @@ export default function App() {
     const { isTrialExpired } = useTrialGate();
 
   const [isPremium, setIsPremium] = useState(() => {
-      return Boolean(localStorage.getItem("auto_forensic_access_token"));
+      return SUSPEND_PAYWALL || Boolean(localStorage.getItem("auto_forensic_access_token"));
   });
   const [showPricingModal, setShowPricingModal] = useState(false);
   const betaUnlockStartedRef = useRef(false);
@@ -333,9 +341,16 @@ export default function App() {
   const startCamera = async () => {
     setIsCameraLoading(true); setCameraError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
       streamRef.current = stream; setIsCameraActive(true);
-      setTimeout(() => { if (videoRef.current) videoRef.current.srcObject = stream; }, 50);
     } catch { setCameraError("Camera permission denied."); } finally { setIsCameraLoading(false); }
   };
 

@@ -21,7 +21,8 @@ export default async function handler(req: any, res: any) {
   const token = typeof authorization === "string" && authorization.startsWith("Bearer ")
     ? authorization.slice(7)
     : "";
-  if (!token || !verifyAccessToken(token)) {
+  const SUSPEND_PAYWALL = false;
+  if (!SUSPEND_PAYWALL && (!token || !verifyAccessToken(token))) {
     return res.status(401).json({ error: "Authentication required" });
   }
 
@@ -81,7 +82,7 @@ App language: ${appLanguage}`;
   try {
     const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash",
       contents,
       config: { responseMimeType: "application/json" },
     });
