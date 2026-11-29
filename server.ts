@@ -79,7 +79,7 @@ app.post("/api/payments/razorpay/verify", (req: express.Request, res: express.Re
   }
 
   if (hasSignature) {
-    const expectedSignature = createHmac("sha256", RAZORPAY_KEY_SECRET).update(signedPayload!).digest();
+    const expectedSignature = createHmac  ("sha256", RAZORPAY_KEY_SECRET!).update(signedPayload!).digest();
     let suppliedSignature: Buffer;
     try {
       suppliedSignature = Buffer.from(razorpay_signature, "hex");
