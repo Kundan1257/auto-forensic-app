@@ -42,6 +42,7 @@ app.post("/api/payments/razorpay/verify", (req: express.Request, res: express.Re
   if (tier !== "6h" && tier !== "24h") {
     return res.status(400).json({ verified: false, error: "Invalid pass tier." });
   }
+  const normalizedTier: "6h" | "24h" = tier === "24h" ? "24h" : "6h";
 
   const {
     razorpay_order_id,
@@ -91,7 +92,7 @@ app.post("/api/payments/razorpay/verify", (req: express.Request, res: express.Re
   }
 
   try {
-    const token = signAccessToken(tier);
+    const token = signAccessToken(normalizedTier);
     return res.json({ verified: true, token });
   } catch (error) {
     console.error("Raw internal Razorpay token signing error:", error);
