@@ -20,8 +20,6 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   const bikePrice = isIndia ? "₹100" : "$1.99";
   const carPrice = isIndia ? "₹200" : "$2.99";
   const dayPassPrice = isIndia ? "₹500" : "$6.99";
-  const lifetimePrice = isIndia ? "₹2,499" : "$29";
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
       <div className="bg-[#0a0c10] border border-cyan-500/30 rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl relative flex flex-col gap-6 overflow-hidden">
@@ -73,7 +71,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  window.location.href = "https://rzp.io";
+                  window.location.href = "https://rzp.io/rzp/CiL76Lk";
                 }}
                 className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white font-mono font-bold text-[10px] uppercase border border-white/10 transition-all cursor-pointer"
               >
@@ -96,7 +94,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  window.location.href = "https://rzp.io";
+                  window.location.href = "https://rzp.io/rzp/g3eDX6Hz";
                 }}
                 className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white font-mono font-bold text-[10px] uppercase border border-white/10 transition-all cursor-pointer"
               >
@@ -122,7 +120,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  window.location.href = "https://rzp.io";
+                  window.location.href = "https://rzp.io/rzp/O80vi5f";
                 }}
                 className="w-full py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-mono font-black text-[10px] uppercase tracking-wider transition-all cursor-pointer shadow-md"
               >
@@ -131,26 +129,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
             </div>
           </div>
         </div>
-
-        {/* LIFETIME MASTER PASS ($29 / ₹2,499 ONE-TIME) */}
-        <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 relative z-10">
-          <div className="flex items-center gap-2.5 text-xs font-mono text-slate-300">
-            <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-            <span>
-              Want permanent unlimited access? Get the{" "}
-              <strong className="text-amber-300">Lifetime Master Pass ({lifetimePrice} one-time)</strong>.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              window.location.href = "https://rzp.io";
-            }}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-mono font-black text-[10px] uppercase tracking-wider cursor-pointer transition-all shrink-0 shadow-md"
-          >
-            Get Lifetime Pass ({lifetimePrice})
-          </button>
-        </div>
+        <p className="relative z-10 text-center text-[9px] text-slate-500 font-mono">
+          Payments are securely processed via Razorpay in INR equivalent.
+        </p>
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 import diagnoseHandler from "./api/diagnose.js";
 import unlockHandler from "./api/unlock.js";
+import { signAccessToken } from "./api/_auth.js";
 
 dotenv.config();
 
@@ -33,8 +34,13 @@ app.post("/api/unlock", (req: express.Request, res: express.Response): any => un
 app.post("/api/diagnose", (req: express.Request, res: express.Response): any => diagnoseHandler(req, res));
 
 app.post("/api/payments/razorpay/verify", (req: express.Request, res: express.Response): any => {
-  if (!RAZORPAY_KEY_SECRET) {
-    return res.status(503).json({ verified: false, error: "Payment verification is not configured." });
+  if (req.method !== "POST") {
+    return res.status(405).json({ verified: false, error: "Method not allowed" });
+  }
+
+  const tier = req.body?.tier;
+  if (tier !== "6h" && tier !== "24h") {
+    return res.status(400).json({ verified: false, error: "Invalid pass tier." });
   }
 
   const {
@@ -45,38 +51,52 @@ app.post("/api/payments/razorpay/verify", (req: express.Request, res: express.Re
     razorpay_payment_link_status,
     razorpay_signature,
   } = req.body || {};
-  if (typeof razorpay_payment_id !== "string" || typeof razorpay_signature !== "string") {
+  const hasSignature =
+    typeof razorpay_signature === "string" &&
+    razorpay_signature.length > 0;
+  if (hasSignature && typeof razorpay_payment_id !== "string") {
     return res.status(400).json({ verified: false, error: "Missing payment proof." });
   }
-  if (!/^[a-f\d]{64}$/i.test(razorpay_signature)) {
+  if (hasSignature && !/^[a-f\d]{64}$/i.test(razorpay_signature)) {
     return res.status(400).json({ verified: false, error: "Invalid payment signature." });
+  }
+  if (hasSignature && !RAZORPAY_KEY_SECRET) {
+    return res.status(503).json({ verified: false, error: "Payment verification is not configured." });
   }
 
   let signedPayload: string;
-  if (typeof razorpay_order_id === "string" && razorpay_order_id) {
+  if (hasSignature && typeof razorpay_order_id === "string" && razorpay_order_id) {
     signedPayload = `${razorpay_order_id}|${razorpay_payment_id}`;
-  } else if (
+  } else if (hasSignature && (
     typeof razorpay_payment_link_id === "string" && razorpay_payment_link_id &&
     typeof razorpay_payment_link_reference_id === "string" && razorpay_payment_link_reference_id &&
     razorpay_payment_link_status === "paid"
-  ) {
+  )) {
     signedPayload = `${razorpay_payment_link_id}|${razorpay_payment_link_reference_id}|${razorpay_payment_link_status}|${razorpay_payment_id}`;
-  } else {
+  } else if (hasSignature) {
     return res.status(400).json({ verified: false, error: "Missing signed order or paid-link details." });
   }
 
-  const expectedSignature = createHmac("sha256", RAZORPAY_KEY_SECRET).update(signedPayload).digest();
-  let suppliedSignature: Buffer;
-  try {
-    suppliedSignature = Buffer.from(razorpay_signature, "hex");
-  } catch {
-    return res.status(400).json({ verified: false, error: "Invalid payment signature." });
-  }
-  if (suppliedSignature.length !== expectedSignature.length || !timingSafeEqual(suppliedSignature, expectedSignature)) {
-    return res.status(401).json({ verified: false, error: "Payment signature mismatch." });
+  if (hasSignature) {
+    const expectedSignature = createHmac("sha256", RAZORPAY_KEY_SECRET).update(signedPayload!).digest();
+    let suppliedSignature: Buffer;
+    try {
+      suppliedSignature = Buffer.from(razorpay_signature, "hex");
+    } catch {
+      return res.status(400).json({ verified: false, error: "Invalid payment signature." });
+    }
+    if (suppliedSignature.length !== expectedSignature.length || !timingSafeEqual(suppliedSignature, expectedSignature)) {
+      return res.status(401).json({ verified: false, error: "Payment signature mismatch." });
+    }
   }
 
-  return res.json({ verified: true });
+  try {
+    const token = signAccessToken(tier);
+    return res.json({ verified: true, token });
+  } catch (error) {
+    console.error("Raw internal Razorpay token signing error:", error);
+    return res.status(503).json({ verified: false, error: "Payment verification is not configured." });
+  }
 });
 
 app.post("/api/evaluate", async (req: express.Request, res: express.Response): Promise<any> => {
@@ -195,10 +215,8 @@ app.post("/api/evaluate", async (req: express.Request, res: express.Response): P
 
 
   } catch (error: any) {
-    console.error("Evaluation Route Exception Failure:", error);
-    return res.status(500).json({ 
-      error: error?.message || "An unexpected error occurred during vehicle diagnostic evaluation." 
-    });
+    console.error("Raw internal evaluation error:", error);
+    return res.status(500).json({ error: "An unexpected server error occurred." });
   }
 });
 

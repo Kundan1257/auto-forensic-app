@@ -5,17 +5,19 @@ interface AccessTokenPayload {
   exp: number;
 }
 
-const ACCESS_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
-
 export function signAccessToken(role: string): string {
   const secret = process.env.APP_AUTH_SECRET;
   if (!secret) {
     throw new Error("APP_AUTH_SECRET is not configured");
   }
 
+  const ttlSeconds =
+    role === "24h"
+      ? 24 * 60 * 60
+      : 6 * 60 * 60;
   const payload: AccessTokenPayload = {
     role,
-    exp: Math.floor(Date.now() / 1000) + ACCESS_TOKEN_TTL_SECONDS,
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   const encodedPayload = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const signature = createHmac("sha256", secret).update(encodedPayload).digest("base64url");

@@ -1,12 +1,9 @@
 import React, { useState, useRef, useEffect } from "react";
 import * as Sentry from "@sentry/react";
-import { createClient } from "@supabase/supabase-js";
 import { Globe, Scale } from "lucide-react";
+import { supabase } from "./supabaseClient";
 
-// 📡 INITIALIZE SECURE CLOUD INFRASTRUCTURE CONNECTIONS
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export { supabase };
 
 // 🛡️ INITIATE SENTRY PRODUCTION ERROR WRAPPER COCKPIT
 const sentryDsn = import.meta.env.VITE_SENTRY_DSN || "";
@@ -19,7 +16,12 @@ interface BoundaryState { hasError: boolean; }
 class DiagnosticErrorBoundary extends React.Component<BoundaryProps, BoundaryState> {
   public state: BoundaryState = { hasError: false };
   public static getDerivedStateFromError() { return { hasError: true }; }
-  public componentDidCatch(err: Error, info: React.ErrorInfo) { console.error("Isolated device bug:", err, info); }
+  public componentDidCatch(err: Error, info: React.ErrorInfo) {
+    console.error("Isolated device bug:", err, info);
+    if (import.meta.env.VITE_SENTRY_DSN) {
+      Sentry.captureException(err);
+    }
+  }
   public render() {
     if (this.state.hasError) {
       return (
@@ -272,7 +274,22 @@ export default function App() {
     const callbackUrl = new URL(window.location.href);
     if (callbackUrl.searchParams.get("payment") !== "success") return;
 
+    const tier = callbackUrl.searchParams.get("tier");
+    if (tier !== "6h" && tier !== "24h") {
+      console.error("Razorpay payment callback has an invalid pass tier.");
+      callbackUrl.searchParams.delete("payment");
+      callbackUrl.searchParams.delete("tier");
+      window.history.replaceState(
+        window.history.state,
+        document.title,
+        `${callbackUrl.pathname}${callbackUrl.search}${callbackUrl.hash}`
+      );
+      setShowPricingModal(true);
+      return;
+    }
+
     const paymentProof = {
+      tier,
       razorpay_order_id: callbackUrl.searchParams.get("razorpay_order_id"),
       razorpay_payment_id: callbackUrl.searchParams.get("razorpay_payment_id"),
       razorpay_payment_link_id: callbackUrl.searchParams.get("razorpay_payment_link_id"),
@@ -282,6 +299,7 @@ export default function App() {
     };
     [
       "payment",
+      "tier",
       "razorpay_order_id",
       "razorpay_payment_id",
       "razorpay_payment_link_id",

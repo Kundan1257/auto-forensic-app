@@ -88,7 +88,7 @@ App language: ${appLanguage}`;
     });
     return res.status(200).json({ text: response.text || "" });
   } catch (error: any) {
-    console.error("Diagnosis failed:", error);
-    return res.status(500).json({ error: error?.message || "Diagnosis failed" });
+    console.error("Raw internal diagnosis error:", error);
+    return res.status(500).json({ error: "An unexpected server error occurred." });
   }
 }
