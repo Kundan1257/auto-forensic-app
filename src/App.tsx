@@ -77,7 +77,7 @@ export default function App() {
   const [selectedInspectionMode, setSelectedInspectionMode] = useState<
     "📡 Physical Bluetooth ELM327 Link" | "🌐 Local Wi-Fi Hardware Port" | "🧪 Manual Engine Code Emulation Mode" | null
   >(null);
-      const [isSystemUnlocked, setIsSystemUnlocked] = useState(true);
+      const [isSystemUnlocked, setIsSystemUnlocked] = useState(() => typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("unlock") !== "1" : true);
 
 
     // 🛡️ BRAND-NEW EMOTIONAL "GUARDIAN ANGEL" TRIAGE STATES
@@ -433,6 +433,7 @@ export default function App() {
 
       const apiRes = await fetch("/api/diagnose", {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${localStorage.getItem("auto_forensic_access_token") || ""}`,
@@ -450,7 +451,8 @@ export default function App() {
       });
 
       const aiResponseNode = await apiRes.json();
-      if (apiRes.status === 401) {
+      if (apiRes.status === 401 || aiResponseNode.paywallRequired) {
+        localStorage.setItem("af_free_trial_used", "true");
         localStorage.removeItem("auto_forensic_access_token");
         setIsPremium(false);
         setShowPricingModal(true);

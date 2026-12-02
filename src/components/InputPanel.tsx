@@ -39,7 +39,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({
   useEffect(() => { return () => { if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop()); }; }, []);
 
   const startCamera = async () => {
-    if (!isPremium) {
+    if (isTrialExpired && !isPremium) {
       onPremiumRequired?.();
       return;
     }
@@ -61,7 +61,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({
   const stopCamera = () => { if (streamRef.current) { streamRef.current.getTracks().forEach(t => t.stop()); streamRef.current = null; } setIsCameraActive(false); };
 
   const capturePhoto = () => {
-    if (!isPremium) {
+    if (isTrialExpired && !isPremium) {
       stopCamera();
       onPremiumRequired?.();
       return;
