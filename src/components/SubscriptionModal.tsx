@@ -22,7 +22,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   const dayPassPrice = isIndia ? "₹500" : "$6.99";
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="bg-[#0a0c10] border border-cyan-500/30 rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl relative flex flex-col gap-6 overflow-hidden">
+      <div className="bg-[#0a0c10] border border-cyan-500/30 rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl relative flex flex-col gap-6 overflow-hidden max-h-[90vh] overflow-y-auto">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#22d3ee_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
 
         <button
@@ -120,7 +120,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  window.location.href = "https://rzp.io/rzp/O80vi5f";
+                  window.location.href = "https://pages.razorpay.com/O80vi5f";
                 }}
                 className="w-full py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-mono font-black text-[10px] uppercase tracking-wider transition-all cursor-pointer shadow-md"
               >

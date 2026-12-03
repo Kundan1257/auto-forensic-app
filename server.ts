@@ -9,7 +9,7 @@ import diagnoseHandler from "./api/diagnose.js";
 import unlockHandler from "./api/unlock.js";
 import { signAccessToken } from "./api/_auth.js";
 
-dotenv.config();
+dotenv.config({ path: [".env.local", ".env"] });
 
 const app = express();
 const PORT = process.env.PORT || 10000;
@@ -91,7 +91,7 @@ app.post("/api/payments/razorpay/verify", (req: express.Request, res: express.Re
     }
   }
 
-  try {
+  try { 
     const token = signAccessToken(normalizedTier);
     return res.json({ verified: true, token });
   } catch (error) {
