@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { App as CapacitorApp } from "@capacitor/app";
 import * as Sentry from "@sentry/react";
 import { Globe, Scale } from "lucide-react";
 import { supabase } from "./supabaseClient";
@@ -361,6 +362,61 @@ export default function App() {
 
     void verifyPayment();
     return () => { isMounted = false; };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    let removeListener: (() => void) | undefined;
+
+    void CapacitorApp.addListener("appUrlOpen", async ({ url }) => {
+      try {
+        const deepLinkUrl = new URL(url);
+        const paymentProof: Record<string, string> = {};
+        deepLinkUrl.searchParams.forEach((value, key) => {
+          if (key === "payment" || key === "tier" || key.startsWith("razorpay_")) {
+            paymentProof[key] = value;
+          }
+        });
+
+        if (paymentProof.payment !== "success") return;
+        if (paymentProof.tier !== "6h" && paymentProof.tier !== "24h") {
+          throw new Error("Razorpay payment callback has an invalid pass tier.");
+        }
+
+        const response = await fetch("/api/payments/razorpay/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(paymentProof),
+        });
+        const verification = await response.json();
+        if (!response.ok || verification.verified !== true) {
+          throw new Error("Payment verification failed.");
+        }
+        if (typeof verification.token !== "string") {
+          throw new Error("Payment verification did not return an access token.");
+        }
+        if (!isMounted) return;
+        localStorage.setItem("auto_forensic_access_token", verification.token);
+        setIsPremium(true);
+        setShowPricingModal(false);
+      } catch (error) {
+        console.error("Razorpay deep-link verification failed:", error);
+        if (isMounted) setShowPricingModal(true);
+      }
+    }).then((listener) => {
+      if (isMounted) {
+        removeListener = () => { void listener.remove(); };
+      } else {
+        void listener.remove();
+      }
+    }).catch((error) => {
+      console.error("Failed to register app URL listener:", error);
+    });
+
+    return () => {
+      isMounted = false;
+      removeListener?.();
+    };
   }, []);
 
   useEffect(() => () => {

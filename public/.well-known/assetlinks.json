@@ -1,14 +1,13 @@
 [
   {
     "relation": [
-      "delegate_permission/common.handle_all_urls",
-      "delegate_permission/common.use_as_origin"
+      "delegate_permission/common.handle_all_urls"
     ],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.autoforensic.app",
+      "package_name": "com.autoforensic.triage",
       "sha256_cert_fingerprints": [
-        "00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00"
+        "3E:5B:F2:7D:F5:F1:51:A5:C9:75:40:BA:55:CE:FA:2A:99:24:93:55:35:65:1C:B9:B0:AF:A5:84:9A:30:FC:FF"
       ]
     }
   }

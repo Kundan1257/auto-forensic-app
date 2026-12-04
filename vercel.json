@@ -1,4 +1,12 @@
 {
+  "headers": [
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json" }
+      ]
+    }
+  ],
   "rewrites": [
     { "source": "/privacy.html", "destination": "/privacy.html" },
     { "source": "/((?!api/|@|privacy\\.html|.*\\..*).*)", "destination": "/index.html" }
