@@ -40,10 +40,15 @@ export const TriageInputBar: React.FC<TriageInputBarProps> = ({
     e.preventDefault();
     setInlineCameraError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } },
-        audio: false
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
       streamRef.current = stream;
       setIsInlineCameraActive(true);
       setTimeout(() => {
@@ -88,7 +93,7 @@ export const TriageInputBar: React.FC<TriageInputBarProps> = ({
         if (e.data.size > 0) audioChunksRef.current.push(e.data);
       };
       recorder.onstop = () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/mp3" });
+        const audioBlob = new Blob(audioChunksRef.current, { type: recorder.mimeType });
         const reader = new FileReader();
         reader.onloadend = () => {
           if (typeof reader.result === "string") {
