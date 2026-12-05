@@ -14,6 +14,25 @@ if (sentryDsn) {
 
 interface BoundaryProps { children: React.ReactNode; }
 interface BoundaryState { hasError: boolean; }
+interface DiagnosisResult {
+  result: string;
+  parts_appraisal: string;
+  labor_fee: string;
+}
+
+function isDiagnosisResult(value: unknown): value is DiagnosisResult {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const result = value as Record<string, unknown>;
+  return (
+    typeof result.result === "string" &&
+    result.result.trim().length > 0 &&
+    typeof result.parts_appraisal === "string" &&
+    result.parts_appraisal.trim().length > 0 &&
+    typeof result.labor_fee === "string" &&
+    result.labor_fee.trim().length > 0
+  );
+}
+
 class DiagnosticErrorBoundary extends React.Component<BoundaryProps, BoundaryState> {
   public state: BoundaryState = { hasError: false };
   public static getDerivedStateFromError() { return { hasError: true }; }
@@ -494,7 +513,7 @@ export default function App() {
     const activeTelemetryQueryText = (textOverrideParam ?? userIssue).trim();
     if (!activeTelemetryQueryText) return;
     
-    setIsScanning(true); setErrorMessage(null); setScanStep("⚡ AI CORE: Connecting...");
+    setIsScanning(true); setErrorMessage(null); setReportResult(null); setScanStep("⚡ AI CORE: Connecting...");
 
     const targetRegionCode = String(marketRegion || "na").toLowerCase().trim();
     const matchingRegionDataRow = MARKET_REGIONS.find(
@@ -541,16 +560,25 @@ export default function App() {
 
 
 
-      const responseTextString = aiResponseNode.text || "";
+      const responseTextString = typeof aiResponseNode.text === "string" ? aiResponseNode.text.trim() : "";
+      if (!responseTextString) {
+        throw new Error("The diagnosis service returned an empty response. Please retry.");
+      }
+
       const cleanJsonContent = responseTextString.replace(/```json/g, "").replace(/```/g, "").trim();
-      
-      let parsedDataPayload: any = null;
+      let parsedDataPayload: unknown;
       try {
         parsedDataPayload = JSON.parse(cleanJsonContent);
       } catch {
-        parsedDataPayload = { result: responseTextString, parts_appraisal: `${targetSymbol}0`, labor_fee: `${targetSymbol}0` };
+        throw new Error("The diagnosis service returned invalid report data. Please retry.");
+      }
+      if (!isDiagnosisResult(parsedDataPayload)) {
+        throw new Error("The diagnosis service returned an incomplete report. Please retry.");
       }
 
+      if (!isPremium) {
+        localStorage.setItem("af_free_trial_used", "true");
+      }
       setReportResult(parsedDataPayload);
       setMessages(prev => [...prev, { sender: "ai", text: parsedDataPayload?.result || responseTextString }]);
     } catch (error: any) {
@@ -662,7 +690,7 @@ export default function App() {
                 appSection={appSection}
                 setAppSection={(val) => setAppSection(val as any)}
               />
-              <InputPanel vehicleType={vehicleType} appSection={appSection} userIssue={userIssue} isScanning={isScanning} setUserIssue={setUserIssue} runForensicAnalysis={runForensicAnalysis} messages={messages} setMessages={setMessages} reportResult={reportResult} marketRegion={marketRegion} appLanguage={appLanguage} handleToggleSpeech={handleMicAction} isRecording={isRecording} isPremium={isPremium} isTrialExpired={isTrialExpired} onPremiumRequired={() => setShowPricingModal(true)} handleCopyReport={handleCopyReport} isSpeaking={isSpeaking} isCopied={isCopied} />
+              <InputPanel vehicleType={vehicleType} appSection={appSection} userIssue={userIssue} isScanning={isScanning} setUserIssue={setUserIssue} runForensicAnalysis={runForensicAnalysis} messages={messages} setMessages={setMessages} reportResult={reportResult} errorMessage={errorMessage} marketRegion={marketRegion} appLanguage={appLanguage} handleToggleSpeech={handleMicAction} isRecording={isRecording} isPremium={isPremium} isTrialExpired={isTrialExpired} onPremiumRequired={() => setShowPricingModal(true)} handleCopyReport={handleCopyReport} isSpeaking={isSpeaking} isCopied={isCopied} />
             </DiagnosticErrorBoundary>
                         <UserManual
               showInspectionMenu={showInspectionMenu}

@@ -6,9 +6,9 @@ interface AccessTokenPayload {
 }
 
 export function signAccessToken(role: string): string {
-  const secret = process.env.APP_AUTH_SECRET;
+  const secret = process.env.APP_AUTH_SECRET || process.env.AUTH_SECRET;
   if (!secret) {
-    throw new Error("APP_AUTH_SECRET is not configured");
+    throw new Error("APP_AUTH_SECRET or AUTH_SECRET is not configured");
   }
 
   const ttlSeconds =
@@ -25,7 +25,7 @@ export function signAccessToken(role: string): string {
 }
 
 export function verifyAccessToken(token: string): AccessTokenPayload | null {
-  const secret = process.env.APP_AUTH_SECRET;
+  const secret = process.env.APP_AUTH_SECRET || process.env.AUTH_SECRET;
   if (!secret || typeof token !== "string") {
     return null;
   }

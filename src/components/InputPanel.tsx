@@ -11,6 +11,7 @@ interface InputPanelProps {
 
   messages?: Message[]; setMessages?: React.Dispatch<React.SetStateAction<Message[]>>;
   reportResult?: any; marketRegion?: string; appLanguage?: string;
+  errorMessage?: string | null;
   handleToggleSpeech?: () => void; isRecording?: boolean;
   isPremium?: boolean; isTrialExpired?: boolean; onPremiumRequired?: () => void;
   handleCopyReport?: () => void; isSpeaking?: boolean; isCopied?: boolean;
@@ -20,6 +21,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({
   vehicleType = "Car", appSection = "Common Symptoms", userIssue = "", isScanning = false,
   setUserIssue = () => {}, runForensicAnalysis = () => {}, messages = [], setMessages = () => {},
   reportResult = "", marketRegion = "IN", appLanguage = "en", handleToggleSpeech,
+  errorMessage = null,
   isRecording = false, isPremium = true, isTrialExpired = false, onPremiumRequired, handleCopyReport, isSpeaking = false, isCopied = false
 }) => {
   const [chatInput, setChatInput] = useState("");
@@ -79,44 +81,21 @@ export const InputPanel: React.FC<InputPanelProps> = ({
     }
   };
 
-  const computeCosts = (text: string, region: string) => {
-    const r = String(region || "in").toLowerCase().trim();
-    const currentRegionData = MARKET_REGIONS.find(item => item.code === r)
-      ?? (r === "cn" ? MARKET_REGIONS.find(item => item.code === "ch") : undefined);
-    const symbol = currentRegionData?.currency || "$";
-
-    const incoming = String(text || (reportResult && typeof reportResult === "object" ? JSON.stringify(reportResult) : reportResult) || userIssue || "");
-
-    if (incoming.includes("🟢") || incoming.includes("Optimal") || incoming.includes("Healthy") || incoming.includes("safe") || incoming.includes("正常") || incoming.includes("良好")) {
-      return { partsDisplay: `${symbol}0`, laborDisplay: `${symbol}0` };
-    }
-
-    const formatNumericValue = (value: string | number | undefined) => {
-      if (value === undefined || value === null) return "0";
+  const computeCosts = () => {
+    const formatNumericValue = (value: string | number | undefined | null) => {
+      if (value === undefined || value === null) return "N/A";
       const cleaned = String(value)
         .replace(/(₹|¥|\$|₩|AED|USD|INR|JPY|KRW)/gi, "")
         .replace(/[^\d.,\-\s]/g, "")
         .trim();
-      return cleaned || "0";
+      return cleaned || "N/A";
     };
 
-    let p = "";
-let l = "";
-if (reportResult && typeof reportResult === "object") {
-  p = reportResult.parts_appraisal || "0";
-  l = reportResult.labor_fee || "0";
-} else {
-  p = "0";
-  l = "0";
-}
-
-
-    const cleanP = formatNumericValue(p);
-    const cleanL = formatNumericValue(l);
+    const result = reportResult && typeof reportResult === "object" ? reportResult : {};
 
     return {
-      partsDisplay: `${symbol}${cleanP}`,
-      laborDisplay: `${symbol}${cleanL}`,
+      partsDisplay: formatNumericValue(result.parts_appraisal),
+      laborDisplay: formatNumericValue(result.labor_fee),
     };
   };
 
@@ -131,7 +110,7 @@ if (reportResult && typeof reportResult === "object") {
     setChatInput(""); runForensicAnalysis(txt, "");
   };
 
-    const { partsDisplay, laborDisplay } = computeCosts(reportResult && typeof reportResult === "object" ? JSON.stringify(reportResult) : String(reportResult || ""), marketRegion);
+    const { partsDisplay, laborDisplay } = computeCosts();
   
   // 🟢 FOOLPROOF DATA RESILIENCE BRIDGE: Checks region, with a dynamic language fallback fallback indicator
   let curReg = String(marketRegion || "").toLowerCase().trim();
@@ -188,6 +167,11 @@ if (reportResult && typeof reportResult === "object") {
       )}
 
       <div className="flex-shrink-0 border-t border-slate-100 mt-4 pt-3">
+        {errorMessage && (
+          <div role="alert" className="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-800">
+            {errorMessage}
+          </div>
+        )}
         <form onSubmit={handleSendMessage} className="flex items-center gap-3 w-full h-14">
           <button type="button" onClick={handleToggleSpeech} className={`w-12 h-12 border-2 rounded-2xl transition-all flex items-center justify-center cursor-pointer shrink-0 shadow-lg ${isRecording ? "bg-red-500 border-red-600 text-white animate-pulse" : "bg-slate-100 border-slate-200 text-slate-700 hover:border-slate-400"}`}>
             {isRecording ? <div className="w-3.5 h-3.5 bg-white rounded-sm shrink-0" /> : <span className="text-xl shrink-0">🎙️</span>}
@@ -207,11 +191,11 @@ if (reportResult && typeof reportResult === "object") {
             <div className="grid grid-cols-2 gap-4 mt-3 pt-3 border-t border-slate-100 flex-shrink-0 bg-slate-50/50 p-2.5 rounded-xl">
               <div className="space-y-0.5">
                 <span className="text-slate-500 font-mono text-[9px] block font-extrabold uppercase tracking-wider">Parts Appraisal:</span>
-                <div className="text-base font-black text-emerald-600 font-mono tracking-tight flex items-center">{uiSymbol}{partsDisplay.replace(/[¥₩\$₹]|AED/gi, "").trim()}</div>
+                <div className="text-base font-black text-emerald-600 font-mono tracking-tight flex items-center">{partsDisplay === "N/A" ? partsDisplay : `${uiSymbol}${partsDisplay}`}</div>
               </div>
               <div className="space-y-0.5 text-right">
                 <span className="text-slate-500 font-mono text-[9px] block font-extrabold uppercase tracking-wider">Labor Fee:</span>
-                <div className="text-base font-black text-emerald-600 font-mono tracking-tight flex items-center justify-end">{uiSymbol}{laborDisplay.replace(/[¥₩\$₹]|AED/gi, "").trim()}</div>
+                <div className="text-base font-black text-emerald-600 font-mono tracking-tight flex items-center justify-end">{laborDisplay === "N/A" ? laborDisplay : `${uiSymbol}${laborDisplay}`}</div>
               </div>
             </div>
           </>

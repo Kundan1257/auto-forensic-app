@@ -14,6 +14,19 @@ function hasUsedFreeTrial(req: any, secret: string): boolean {
   return match[1] === getSignedTrialCookieValue(secret);
 }
 
+function isDiagnosisResult(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const result = value as Record<string, unknown>;
+  return (
+    typeof result.result === "string" &&
+    result.result.trim().length > 0 &&
+    typeof result.parts_appraisal === "string" &&
+    result.parts_appraisal.trim().length > 0 &&
+    typeof result.labor_fee === "string" &&
+    result.labor_fee.trim().length > 0
+  );
+}
+
 function getInlineData(value: unknown, fallbackMimeType: string) {
   if (typeof value !== "string" || !value) {
     return null;
@@ -41,18 +54,15 @@ export default async function handler(req: any, res: any) {
     : "";
 
   const isPaidUser = Boolean(token && verifyAccessToken(token));
-  const cookieSecret = process.env.AUTH_SECRET || apiKey;
+  const cookieSecret = process.env.APP_AUTH_SECRET || process.env.AUTH_SECRET;
 
   if (!isPaidUser) {
+    if (!cookieSecret) {
+      return res.status(500).json({ error: "Server APP_AUTH_SECRET is missing" });
+    }
     if (hasUsedFreeTrial(req, cookieSecret)) {
       return res.status(200).json({ paywallRequired: true });
     }
-    const signedCookie = getSignedTrialCookieValue(cookieSecret);
-    const isProd = process.env.NODE_ENV === "production";
-    res.setHeader(
-      "Set-Cookie",
-      `af_trial_used=${signedCookie}; Path=/; HttpOnly;${isProd ? " Secure;" : ""} SameSite=Lax; Max-Age=31536000`
-    );
   }
 
   const {
@@ -113,7 +123,31 @@ App language: ${appLanguage}`;
       contents,
       config: { responseMimeType: "application/json" },
     });
-    return res.status(200).json({ text: response.text || "" });
+    const text = response.text?.trim();
+    if (!text) {
+      return res.status(502).json({ error: "The diagnosis service returned an empty response." });
+    }
+
+    const cleanJsonContent = text.replace(/```json/g, "").replace(/```/g, "").trim();
+    let diagnosis: unknown;
+    try {
+      diagnosis = JSON.parse(cleanJsonContent);
+    } catch {
+      return res.status(502).json({ error: "The diagnosis service returned invalid report data." });
+    }
+    if (!isDiagnosisResult(diagnosis)) {
+      return res.status(502).json({ error: "The diagnosis service returned an incomplete report." });
+    }
+
+    if (!isPaidUser && cookieSecret) {
+      const signedCookie = getSignedTrialCookieValue(cookieSecret);
+      const isProd = process.env.NODE_ENV === "production";
+      res.setHeader(
+        "Set-Cookie",
+        `af_trial_used=${signedCookie}; Path=/; HttpOnly;${isProd ? " Secure;" : ""} SameSite=Lax; Max-Age=31536000`
+      );
+    }
+    return res.status(200).json({ text });
   } catch (error: any) {
     console.error("Raw internal diagnosis error:", error);
     return res.status(500).json({ error: "An unexpected server error occurred." });
