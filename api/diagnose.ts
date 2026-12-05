@@ -33,7 +33,7 @@ function getInlineData(value: unknown, fallbackMimeType: string) {
     return null;
   }
 
-  const dataUrlMatch = value.match(/^data:([^;,]+);base64,(.+)$/s);
+  const dataUrlMatch = value.match(/^data:([^;,]+)(?:;[^,]*)?;base64,(.+)$/s);
   return dataUrlMatch
     ? { mimeType: dataUrlMatch[1], data: dataUrlMatch[2] }
     : { mimeType: fallbackMimeType, data: value };
