@@ -3,16 +3,29 @@ import { GoogleGenAI } from "@google/genai";
 import { verifyAccessToken } from "./_auth.js";
 import { applyApiCors } from "./_cors.js";
 
-function getSignedTrialCookieValue(secret: string) {
-  const sig = crypto.createHmac("sha256", secret).update("af_trial_used_v1").digest("hex");
-  return `1.${sig}`;
+function getSignedTrialCookieValue(count: number, secret: string) {
+  const sig = crypto.createHmac("sha256", secret).update(`af_trial_used_v1:${count}`).digest("hex");
+  return `${count}.${sig}`;
 }
 
-function hasUsedFreeTrial(req: any, secret: string): boolean {
+function getFreeTrialCount(req: any, secret: string): number {
   const rawCookie = req.headers?.cookie || "";
   const match = rawCookie.match(/(?:^|;\s*)af_trial_used=([^;]+)/);
-  if (!match) return false;
-  return match[1] === getSignedTrialCookieValue(secret);
+  if (!match) return 0;
+  const cookieParts = match[1].split(".");
+  const count = Number(cookieParts[0]);
+  if (
+    cookieParts.length !== 2 ||
+    !Number.isInteger(count) ||
+    count < 1 ||
+    count > 2
+  ) {
+    return 0;
+  }
+  if (match[1] === getSignedTrialCookieValue(count, secret)) return count;
+
+  const legacySignature = crypto.createHmac("sha256", secret).update("af_trial_used_v1").digest("hex");
+  return count === 1 && match[1] === `1.${legacySignature}` ? 1 : 0;
 }
 
 function isDiagnosisResult(value: unknown): boolean {
@@ -57,13 +70,15 @@ export default async function handler(req: any, res: any) {
 
   const isPaidUser = Boolean(token && verifyAccessToken(token));
   const cookieSecret = process.env.APP_AUTH_SECRET || process.env.AUTH_SECRET;
+  let freeTrialCount = 0;
 
   if (!isPaidUser) {
     if (!cookieSecret) {
       return res.status(500).json({ error: "Server APP_AUTH_SECRET is missing" });
     }
-    if (hasUsedFreeTrial(req, cookieSecret)) {
-      return res.status(200).json({ paywallRequired: true });
+    freeTrialCount = getFreeTrialCount(req, cookieSecret);
+    if (freeTrialCount >= 2) {
+      return res.status(401).json({ paywallRequired: true });
     }
   }
 
@@ -142,11 +157,10 @@ App language: ${appLanguage}`;
     }
 
     if (!isPaidUser && cookieSecret) {
-      const signedCookie = getSignedTrialCookieValue(cookieSecret);
-      const isProd = process.env.NODE_ENV === "production";
+      const signedCookie = getSignedTrialCookieValue(Math.min(freeTrialCount + 1, 2), cookieSecret);
       res.setHeader(
         "Set-Cookie",
-        `af_trial_used=${signedCookie}; Path=/; HttpOnly;${isProd ? " Secure;" : ""} SameSite=Lax; Max-Age=31536000`
+        `af_trial_used=${signedCookie}; HttpOnly; SameSite=None; Secure; Path=/; Max-Age=31536000`
       );
     }
     return res.status(200).json({ text });

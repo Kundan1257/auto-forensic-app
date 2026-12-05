@@ -517,6 +517,10 @@ export default function App() {
   ) => {
     const activeTelemetryQueryText = (textOverrideParam ?? userIssue).trim();
     if (!activeTelemetryQueryText) return;
+    if (!isPremium && Number(localStorage.getItem("af_free_trial_count") || "0") >= 2) {
+      setShowPricingModal(true);
+      return;
+    }
     
     setIsScanning(true); setErrorMessage(null); setReportResult(null); setScanStep("⚡ AI CORE: Connecting...");
 
@@ -582,7 +586,11 @@ export default function App() {
       }
 
       if (!isPremium) {
-        localStorage.setItem("af_free_trial_used", "true");
+        const freeTrialCount = Number(localStorage.getItem("af_free_trial_count") || "0") + 1;
+        localStorage.setItem("af_free_trial_count", String(freeTrialCount));
+        if (freeTrialCount >= 2) {
+          localStorage.setItem("af_free_trial_used", "true");
+        }
       }
       setReportResult(parsedDataPayload);
       setMessages(prev => [...prev, { sender: "ai", text: parsedDataPayload?.result || responseTextString }]);
