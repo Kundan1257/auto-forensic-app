@@ -17,7 +17,13 @@ const PORT = process.env.PORT || 10000;
 app.use(express.json({ limit: "25mb" }));
 app.use(express.urlencoded({ limit: "25mb", extended: true }));
 app.use(cors({
-  origin: ["https://www.auto-forensic.com", "https://auto-forensic.com"],
+  origin: [
+    "https://www.auto-forensic.com",
+    "https://auto-forensic.com",
+    "https://localhost",
+    "capacitor://localhost",
+  ],
+  credentials: true,
   methods: ["POST", "GET", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"]
 }));

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { GoogleGenAI } from "@google/genai";
 import { verifyAccessToken } from "./_auth.js";
+import { applyApiCors } from "./_cors.js";
 
 function getSignedTrialCookieValue(secret: string) {
   const sig = crypto.createHmac("sha256", secret).update("af_trial_used_v1").digest("hex");
@@ -39,6 +40,7 @@ function getInlineData(value: unknown, fallbackMimeType: string) {
 }
 
 export default async function handler(req: any, res: any) {
+  if (applyApiCors(req, res)) return;
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }

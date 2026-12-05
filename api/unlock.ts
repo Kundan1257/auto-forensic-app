@@ -1,9 +1,11 @@
 import { timingSafeEqual } from "crypto";
 import { signAccessToken } from "./_auth.js";
+import { applyApiCors } from "./_cors.js";
 
 const BETA_TESTER_CODE = "IH-TESTER-2026";
 
 export default function handler(req: any, res: any) {
+  if (applyApiCors(req, res)) return;
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }

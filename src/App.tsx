@@ -1,10 +1,15 @@
 import React, { useState, useRef, useEffect } from "react";
 import { App as CapacitorApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import * as Sentry from "@sentry/react";
 import { Globe, Scale } from "lucide-react";
 import { supabase } from "./supabaseClient";
 
 export { supabase };
+
+function getApiUrl(path: `/api/${string}`): string {
+  return Capacitor.isNativePlatform() ? `https://auto-forensic.com${path}` : path;
+}
 
 // 🛡️ INITIATE SENTRY PRODUCTION ERROR WRAPPER COCKPIT
 const sentryDsn = import.meta.env.VITE_SENTRY_DSN || "";
@@ -284,7 +289,7 @@ export default function App() {
 
       const unlockBetaAccess = async () => {
         try {
-          const response = await fetch("/api/unlock", {
+          const response = await fetch(getApiUrl("/api/unlock"), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ password: betaCode }),
@@ -357,7 +362,7 @@ export default function App() {
     let isMounted = true;
     const verifyPayment = async () => {
       try {
-        const response = await fetch("/api/payments/razorpay/verify", {
+        const response = await fetch(getApiUrl("/api/payments/razorpay/verify"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(paymentProof),
@@ -402,7 +407,7 @@ export default function App() {
           throw new Error("Razorpay payment callback has an invalid pass tier.");
         }
 
-        const response = await fetch("/api/payments/razorpay/verify", {
+        const response = await fetch(getApiUrl("/api/payments/razorpay/verify"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(paymentProof),
@@ -477,7 +482,7 @@ export default function App() {
     event.preventDefault();
     setIsPasswordInvalid(false);
     try {
-      const response = await fetch("/api/unlock", {
+      const response = await fetch(getApiUrl("/api/unlock"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password: systemPassword }),
@@ -527,7 +532,7 @@ export default function App() {
       const activeAudioDataStream = audioOverrideParam !== undefined ? audioOverrideParam : audio;
       const activeImageDataStream = imageOverrideParam !== undefined ? imageOverrideParam : image;
 
-      const apiRes = await fetch("/api/diagnose", {
+      const apiRes = await fetch(getApiUrl("/api/diagnose"), {
         method: "POST",
         credentials: "include",
         headers: {
