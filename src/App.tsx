@@ -536,6 +536,13 @@ export default function App() {
       const activeAudioDataStream = audioOverrideParam !== undefined ? audioOverrideParam : audio;
       const activeImageDataStream = imageOverrideParam !== undefined ? imageOverrideParam : image;
 
+      // Consume the recorded audio once. A later text-only analysis must not reuse
+      // an earlier recording and receive evidence from the wrong request.
+      if (activeAudioDataStream) {
+        setAudio(null);
+        setBase64AudioData(null);
+      }
+
       const apiRes = await fetch(getApiUrl("/api/diagnose"), {
         method: "POST",
         credentials: "include",
