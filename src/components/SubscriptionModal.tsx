@@ -1,5 +1,7 @@
 import React from "react";
 import { ShieldCheck, Car, Bike, Sparkles, X, Clock, RefreshCw } from "lucide-react";
+import { Browser } from "@capacitor/browser";
+import { Capacitor } from "@capacitor/core";
 
 interface SubscriptionModalProps {
   isOpen: boolean;
@@ -15,6 +17,15 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   marketRegion,
 }) => {
   if (!isOpen) return null;
+
+  const openPaymentUrl = async (url: string) => {
+    if (Capacitor.isNativePlatform()) {
+      await Browser.open({ url });
+      return;
+    }
+
+    window.location.href = url;
+  };
 
   const isIndia = String(marketRegion || "").toLowerCase().trim() === "in";
   const bikePrice = isIndia ? "₹100" : "$1.99";
@@ -70,9 +81,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  window.location.href = "https://rzp.io/rzp/CiL76Lk";
-                }}
+                onClick={() => openPaymentUrl("https://rzp.io/rzp/CiL76Lk")}
                 className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white font-mono font-bold text-[10px] uppercase border border-white/10 transition-all cursor-pointer"
               >
                 Get Bike Pass
@@ -93,9 +102,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  window.location.href = "https://rzp.io/rzp/g3eDX6Hz";
-                }}
+                onClick={() => openPaymentUrl("https://rzp.io/rzp/g3eDX6Hz")}
                 className="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white font-mono font-bold text-[10px] uppercase border border-white/10 transition-all cursor-pointer"
               >
                 Get Car Pass
@@ -119,9 +126,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  window.location.href = "https://pages.razorpay.com/O80vi5f";
-                }}
+                onClick={() => openPaymentUrl("https://pages.razorpay.com/O80vi5f")}
                 className="w-full py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-mono font-black text-[10px] uppercase tracking-wider transition-all cursor-pointer shadow-md"
               >
                 Unlock 24H Pass
