@@ -2,12 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { getSecret, signAccessToken } from "../../_shared/auth";
 import { jsonResponse, optionsResponse, PagesContext, readJsonBody } from "../../_shared/cors";
 
-export async function onRequest(context: PagesContext): Promise<Response> {
+export async function onRequestPost(context: PagesContext): Promise<Response> {
   const { request, env } = context;
-  if (request.method === "OPTIONS") return optionsResponse(request);
-  if (request.method !== "POST") {
-    return jsonResponse(request, { verified: false, error: "Method not allowed" }, 405);
-  }
 
   const body = await readJsonBody(request);
   if (!body) {
@@ -74,4 +70,8 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     console.error("Payment verification token signing failed:", error);
     return jsonResponse(request, { verified: false, error: "Payment verification is not configured." }, 503);
   }
+}
+
+export function onRequestOptions(context: PagesContext): Response {
+  return optionsResponse(context.request);
 }

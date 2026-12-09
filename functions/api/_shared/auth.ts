@@ -8,7 +8,7 @@ interface AccessTokenPayload {
 }
 
 export function getSecret(env: SecretsEnv, name: string): string | undefined {
-  return env[name] || process.env[name];
+  return env[name];
 }
 
 export function signAccessToken(role: string, env: SecretsEnv): string {

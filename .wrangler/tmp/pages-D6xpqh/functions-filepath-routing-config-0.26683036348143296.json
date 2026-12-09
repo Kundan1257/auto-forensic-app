@@ -1,0 +1,29 @@
+{
+  "routes": [
+    {
+      "routePath": "/api/payments/razorpay/verify",
+      "mountPath": "/api/payments/razorpay",
+      "method": "",
+      "module": [
+        "api/payments/razorpay/verify.ts:onRequest"
+      ]
+    },
+    {
+      "routePath": "/api/diagnose",
+      "mountPath": "/api",
+      "method": "",
+      "module": [
+        "api/diagnose.ts:onRequest"
+      ]
+    },
+    {
+      "routePath": "/api/unlock",
+      "mountPath": "/api",
+      "method": "",
+      "module": [
+        "api/unlock.ts:onRequest"
+      ]
+    }
+  ],
+  "baseURL": "/"
+}

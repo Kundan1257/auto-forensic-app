@@ -9,12 +9,20 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
     return optionsResponse(context.request);
   }
 
-  const response = await context.next();
-  const headers = new Headers(response.headers);
-  corsHeaders(context.request).forEach((value, key) => headers.set(key, value));
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
+  try {
+    const response = await context.next();
+    const headers = new Headers(response.headers);
+    corsHeaders(context.request).forEach((value, key) => headers.set(key, value));
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  } catch (error) {
+    console.error("API request failed:", error);
+    return new Response("Internal Server Error", {
+      status: 500,
+      headers: corsHeaders(context.request),
+    });
+  }
 }

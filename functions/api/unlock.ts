@@ -4,12 +4,8 @@ import { jsonResponse, optionsResponse, PagesContext, readJsonBody } from "./_sh
 
 const BETA_TESTER_CODE = "IH-TESTER-2026";
 
-export async function onRequest(context: PagesContext): Promise<Response> {
+export async function onRequestPost(context: PagesContext): Promise<Response> {
   const { request, env } = context;
-  if (request.method === "OPTIONS") return optionsResponse(request);
-  if (request.method !== "POST") {
-    return jsonResponse(request, { error: "Method not allowed" }, 405);
-  }
 
   const body = await readJsonBody(request);
   if (!body) return jsonResponse(request, { error: "Invalid JSON request body" }, 400);
@@ -38,4 +34,8 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     console.error("System unlock token signing failed:", error);
     return jsonResponse(request, { error: "System unlock is not configured" }, 503);
   }
+}
+
+export function onRequestOptions(context: PagesContext): Response {
+  return optionsResponse(context.request);
 }

@@ -16,3 +16,5 @@ This contains everything you need to run your app locally.
 ## Production AI configuration
 
 The Android/TWA web client calls `/api/diagnose`; it does not use a bundled Gemini key. Set `GEMINI_API_KEY` in the deployed API/server environment (for example, the hosting provider's environment settings). A local `.env` file is ignored by Git and is not included in Android or production deployments.
+
+For Cloudflare Pages deployments, configure `GEMINI_API_KEY`, `ADMIN_UNLOCK_PASSWORD`, `RAZORPAY_KEY_SECRET`, and either `APP_AUTH_SECRET` or `AUTH_SECRET` as Pages environment variables/secrets. Pages Functions provide `/api/diagnose`, `/api/unlock`, `/api/payments/razorpay/verify`, and `/api/evaluate`.

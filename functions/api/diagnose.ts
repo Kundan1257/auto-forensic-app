@@ -52,12 +52,8 @@ function getInlineData(value: unknown, fallbackMimeType: string) {
     : { mimeType: fallbackMimeType, data: value };
 }
 
-export async function onRequest(context: PagesContext): Promise<Response> {
+export async function onRequestPost(context: PagesContext): Promise<Response> {
   const { request, env } = context;
-  if (request.method === "OPTIONS") return optionsResponse(request);
-  if (request.method !== "POST") {
-    return jsonResponse(request, { error: "Method not allowed" }, 405);
-  }
 
   const apiKey = getSecret(env, "GEMINI_API_KEY");
   if (!apiKey) {
@@ -167,4 +163,8 @@ App language: ${appLanguage}`;
     console.error("Raw internal diagnosis error:", error);
     return jsonResponse(request, { error: "An unexpected server error occurred." }, 500);
   }
+}
+
+export function onRequestOptions(context: PagesContext): Response {
+  return optionsResponse(context.request);
 }
