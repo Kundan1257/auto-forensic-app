@@ -8,25 +8,22 @@ import dotenv from "dotenv";
 import diagnoseHandler from "./api/diagnose.js";
 import unlockHandler from "./api/unlock.js";
 import { signAccessToken } from "./api/_auth.js";
+import { getCorsOrigin } from "./api/_cors.js";
 
 dotenv.config({ path: [".env.local", ".env"] });
 
 const app = express();
 const PORT = process.env.PORT || 10000;
 
+app.use(cors({
+  origin: (origin, callback) => callback(null, getCorsOrigin(origin)),
+  credentials: true,
+  methods: "GET, POST, OPTIONS",
+  allowedHeaders: "Content-Type, Authorization, X-Requested-With, baggage, sentry-trace",
+  maxAge: 86400,
+}));
 app.use(express.json({ limit: "25mb" }));
 app.use(express.urlencoded({ limit: "25mb", extended: true }));
-app.use(cors({
-  origin: [
-    "https://www.auto-forensic.com",
-    "https://auto-forensic.com",
-    "https://localhost",
-    "capacitor://localhost",
-  ],
-  credentials: true,
-  methods: ["POST", "GET", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"]
-}));
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET;

@@ -1,21 +1,25 @@
-const allowedOrigins = new Set([
-  "https://auto-forensic.com",
-  "https://www.auto-forensic.com",
-  "https://localhost",
-  "capacitor://localhost",
-]);
+const fallbackOrigin = "https://www.auto-forensic.com";
+
+function getCorsOrigin(origin: string | null): string {
+  if (
+    origin === "https://auto-forensic.com" ||
+    origin === "https://www.auto-forensic.com" ||
+    (origin !== null && /^http:\/\/localhost:\d+$/.test(origin))
+  ) {
+    return origin;
+  }
+  return fallbackOrigin;
+}
 
 export function corsHeaders(request: Request): Headers {
   const headers = new Headers({
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Origin": getCorsOrigin(request.headers.get("Origin")),
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, baggage, sentry-trace",
+    "Access-Control-Max-Age": "86400",
+    "Access-Control-Allow-Credentials": "true",
+    "Vary": "Origin",
   });
-  const origin = request.headers.get("Origin");
-  if (origin && allowedOrigins.has(origin)) {
-    headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Credentials", "true");
-    headers.set("Vary", "Origin");
-  }
   return headers;
 }
 

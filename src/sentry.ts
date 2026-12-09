@@ -13,6 +13,7 @@ export function initSentry() {
     dsn: dsn,
     integrations: [Sentry.browserTracingIntegration()],
     tracesSampleRate: 1.0,
+    tracePropagationTargets: [],
   });
   console.log("🚀 Sentry Global Error Defense System Layer Active");
 }
